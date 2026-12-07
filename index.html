@@ -1,0 +1,1999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Basketball Officiating Call Charting Tool</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@400;600;700;900&family=Barlow:wght@400;500;600&display=swap');
+
+  :root {
+    --orange:   #E8570A;
+    --orange-lt:#FF7A38;
+    --black:    #0F0F0F;
+    --court:    #C8892A;
+    --cream:    #F5EDD8;
+    --chalk:    #E8E0CE;
+    --mid:      #6B5E4C;
+    --ink:      #1E1A14;
+    --red:      #C0392B;
+    --green:    #1E7A4A;
+    --blue:     #1A5FA8;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--ink);
+    font-family: 'Barlow', sans-serif;
+    color: var(--cream);
+    min-height: 100vh;
+    background-image:
+      repeating-linear-gradient(
+        90deg,
+        transparent,
+        transparent 79px,
+        rgba(200,137,42,0.06) 79px,
+        rgba(200,137,42,0.06) 80px
+      );
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--black);
+    border-bottom: 3px solid var(--orange);
+    padding: 14px 24px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .header-left { display: flex; align-items: center; gap: 14px; }
+
+  .whistle-icon {
+    width: 42px; height: 42px;
+    background: var(--orange);
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+
+  header h1 {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 900;
+    font-size: 1.5rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    line-height: 1;
+    color: var(--cream);
+  }
+
+  header h1 .subtitle {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 400;
+    letter-spacing: 0.15em;
+    color: var(--court);
+    font-family: 'Share Tech Mono', monospace;
+    margin-top: 3px;
+    text-transform: uppercase;
+  }
+
+  .game-meta {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .meta-field {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .meta-field label {
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--mid);
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .meta-field input {
+    background: #1a1610;
+    border: 1px solid #3a3228;
+    border-radius: 3px;
+    color: var(--cream);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.78rem;
+    padding: 4px 8px;
+    width: 130px;
+    outline: none;
+  }
+  .meta-field input:focus { border-color: var(--orange); }
+  .meta-field input.wide { width: 180px; }
+
+  /* ── Layout ── */
+  .app {
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    gap: 0;
+    min-height: calc(100vh - 81px);
+  }
+
+  /* ── Main Log Area ── */
+  .main {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* ── Entry Form ── */
+  .entry-panel {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(200,137,42,0.2);
+    border-radius: 6px;
+    padding: 16px;
+  }
+
+  .panel-label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--court);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .panel-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: rgba(200,137,42,0.2);
+  }
+
+  .entry-grid {
+    display: grid;
+    grid-template-columns: 70px 90px 1fr 1fr 1fr 1fr 1fr 1fr auto;
+    gap: 8px;
+    align-items: end;
+  }
+
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .field-group label {
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--mid);
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .field-group input,
+  .field-group select {
+    background: #1a1610;
+    border: 1px solid #3a3228;
+    border-radius: 3px;
+    color: var(--cream);
+    font-family: 'Barlow', sans-serif;
+    font-size: 0.82rem;
+    padding: 6px 8px;
+    outline: none;
+    width: 100%;
+  }
+  .field-group input:focus,
+  .field-group select:focus { border-color: var(--orange); }
+  .field-group select option { background: #1a1610; }
+
+  .field-group.notes-field { grid-column: 1 / -2; }
+
+  .btn-log {
+    background: var(--orange);
+    color: white;
+    border: none;
+    border-radius: 3px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700;
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 7px 18px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s;
+    align-self: end;
+  }
+  .btn-log:hover { background: var(--orange-lt); }
+
+  /* ── Call Log Table ── */
+  .log-panel {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(200,137,42,0.15);
+    border-radius: 6px;
+    overflow: hidden;
+    flex: 1;
+  }
+
+  .log-header {
+    display: grid;
+    grid-template-columns: 50px 62px 95px 100px 80px 70px 72px 72px 1fr 32px;
+    gap: 0;
+    background: #1a1610;
+    border-bottom: 2px solid var(--orange);
+    padding: 0;
+  }
+
+  .log-header div {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.55rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--court);
+    padding: 8px 8px;
+    border-right: 1px solid rgba(200,137,42,0.1);
+  }
+  .log-header div:last-child { border-right: none; }
+
+  .log-body {
+    max-height: calc(100vh - 400px);
+    overflow-y: auto;
+  }
+
+  .log-body::-webkit-scrollbar { width: 5px; }
+  .log-body::-webkit-scrollbar-track { background: transparent; }
+  .log-body::-webkit-scrollbar-thumb { background: #3a3228; border-radius: 3px; }
+
+  .log-row {
+    display: grid;
+    grid-template-columns: 50px 62px 95px 100px 80px 70px 72px 72px 1fr 32px;
+    gap: 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    transition: background 0.1s;
+  }
+  .log-row:hover { background: rgba(232,87,10,0.05); }
+  .log-row:nth-child(even) { background: rgba(255,255,255,0.015); }
+  .log-row:nth-child(even):hover { background: rgba(232,87,10,0.06); }
+
+  .log-row div {
+    font-size: 0.75rem;
+    padding: 7px 8px;
+    border-right: 1px solid rgba(255,255,255,0.04);
+    display: flex;
+    align-items: center;
+    color: var(--chalk);
+  }
+  .log-row div:last-child { border-right: none; }
+
+  .log-row .cell-qtr {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--court);
+    font-weight: bold;
+  }
+
+  .log-row .cell-time {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+  }
+
+  .log-row .cell-notes {
+    color: var(--mid);
+    font-size: 0.68rem;
+    font-style: italic;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .badge {
+    display: inline-block;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.62rem;
+    padding: 2px 5px;
+    border-radius: 3px;
+    font-weight: bold;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+
+  .badge-foul   { background: rgba(192,57,43,0.25); color: #e8786d; border: 1px solid rgba(192,57,43,0.4); }
+  .badge-vio    { background: rgba(26,95,168,0.25); color: #74aaef; border: 1px solid rgba(26,95,168,0.4); }
+  .badge-stop   { background: rgba(200,137,42,0.25); color: #e8b86d; border: 1px solid rgba(200,137,42,0.4); }
+  .badge-tech   { background: rgba(128,0,200,0.25); color: #c085ef; border: 1px solid rgba(128,0,200,0.4); }
+  .badge-other  { background: rgba(100,100,100,0.25); color: #aaa; border: 1px solid rgba(100,100,100,0.4); }
+
+  .verdict-cc  { color: #5ec488; font-size: 0.68rem; font-family: 'Share Tech Mono', monospace; }
+  .verdict-ncc { color: #74aaef; font-size: 0.68rem; font-family: 'Share Tech Mono', monospace; }
+  .verdict-ci  { color: #e8786d; font-size: 0.68rem; font-family: 'Share Tech Mono', monospace; }
+  .verdict-nci { color: #c085ef; font-size: 0.68rem; font-family: 'Share Tech Mono', monospace; }
+
+  .pos-badge {
+    display: inline-block;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.6rem;
+    padding: 1px 5px;
+    border-radius: 2px;
+    background: rgba(200,137,42,0.12);
+    color: var(--court);
+    border: 1px solid rgba(200,137,42,0.25);
+  }
+
+  .cov-badge {
+    display: inline-block;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.6rem;
+    padding: 1px 5px;
+    border-radius: 2px;
+    background: rgba(26,95,168,0.12);
+    color: #74aaef;
+    border: 1px solid rgba(26,95,168,0.25);
+  }
+
+  .btn-del {
+    background: none;
+    border: none;
+    color: #3a3228;
+    cursor: pointer;
+    font-size: 0.9rem;
+    padding: 4px;
+    border-radius: 2px;
+    transition: color 0.15s;
+    width: 100%;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .btn-del:hover { color: var(--red); }
+
+  .empty-state {
+    padding: 48px 24px;
+    text-align: center;
+    color: var(--mid);
+    font-size: 0.8rem;
+    font-style: italic;
+    letter-spacing: 0.05em;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    background: #0a0906;
+    border-left: 1px solid rgba(200,137,42,0.2);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    overflow-y: auto;
+  }
+
+  .sidebar-section-title {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.58rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--court);
+    border-bottom: 1px solid rgba(200,137,42,0.2);
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+  }
+
+  /* Quarter breakdown */
+  .qtr-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.72rem;
+  }
+
+  .qtr-table th {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.55rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--mid);
+    text-align: center;
+    padding: 4px 4px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .qtr-table td {
+    text-align: center;
+    padding: 5px 4px;
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--chalk);
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-size: 0.7rem;
+  }
+
+  .qtr-table tr td:first-child {
+    text-align: left;
+    color: var(--mid);
+    font-size: 0.62rem;
+  }
+
+  .qtr-hot { color: var(--orange-lt); font-weight: bold; }
+
+  /* Team foul tracker */
+  .team-fouls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .team-foul-box {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(200,137,42,0.15);
+    border-radius: 4px;
+    padding: 10px;
+    text-align: center;
+  }
+
+  .team-foul-box .team-name {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--mid);
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .team-foul-box .foul-count {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 2rem;
+    line-height: 1;
+    color: var(--cream);
+  }
+
+  .team-foul-box .foul-count.danger { color: var(--red); }
+  .team-foul-box .foul-count.warn   { color: var(--court); }
+
+  /* Simple stat rows */
+  .stat-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    gap: 6px;
+  }
+  .stat-label {
+    font-size: 0.7rem;
+    color: var(--chalk);
+    font-family: 'Barlow Condensed', sans-serif;
+    letter-spacing: 0.04em;
+  }
+  .stat-val {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--court);
+    white-space: nowrap;
+  }
+
+  /* Verdict tracker boxes */
+  .verdict-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .verdict-box {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 4px;
+    padding: 8px 10px;
+    text-align: center;
+  }
+
+  .verdict-box .vb-code {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: bold;
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+  }
+
+  .verdict-box .vb-num {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1.6rem;
+    line-height: 1;
+    font-weight: bold;
+  }
+
+  .verdict-box .vb-label {
+    font-size: 0.55rem;
+    color: var(--mid);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-top: 3px;
+  }
+
+  .vb-cc  { border-color: rgba(30,122,74,0.35);   }
+  .vb-cc  .vb-code, .vb-cc  .vb-num { color: #5ec488; }
+  .vb-ncc { border-color: rgba(26,95,168,0.35);   }
+  .vb-ncc .vb-code, .vb-ncc .vb-num { color: #74aaef; }
+  .vb-ci  { border-color: rgba(192,57,43,0.35);   }
+  .vb-ci  .vb-code, .vb-ci  .vb-num { color: #e8786d; }
+  .vb-nci { border-color: rgba(128,0,200,0.35);   }
+  .vb-nci .vb-code, .vb-nci .vb-num { color: #c085ef; }
+
+  /* Ref info rows */
+  .ref-list { display: flex; flex-direction: column; gap: 5px; }
+  .ref-entry {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 0.72rem;
+  }
+  .ref-name { font-family: 'Barlow Condensed', sans-serif; font-size: 0.78rem; color: var(--chalk); }
+  .ref-callcount { font-family: 'Share Tech Mono', monospace; font-size: 0.7rem; color: var(--mid); }
+
+  /* Export bar */
+  .export-bar {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .btn-export {
+    background: transparent;
+    border: 1px solid rgba(200,137,42,0.35);
+    color: var(--court);
+    border-radius: 3px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 600;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 7px 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    width: 100%;
+  }
+  .btn-export:hover { background: rgba(200,137,42,0.1); border-color: var(--court); color: var(--cream); }
+
+  .btn-clear {
+    background: transparent;
+    border: 1px solid rgba(192,57,43,0.3);
+    color: rgba(192,57,43,0.6);
+    border-radius: 3px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 600;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 7px 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    width: 100%;
+  }
+  .btn-clear:hover { background: rgba(192,57,43,0.1); border-color: var(--red); color: var(--red); }
+
+  /* ── Game bar (save / games / account) ── */
+  .gamebar {
+    background: #14110c;
+    border-bottom: 1px solid rgba(200,137,42,0.25);
+    padding: 8px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .gb-left, .gb-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .gb-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.6rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mid);
+  }
+  #game-name {
+    background: #1a1610; border: 1px solid #3a3228; border-radius: 3px;
+    color: var(--cream); font-family: 'Barlow', sans-serif; font-size: 0.85rem;
+    padding: 5px 9px; width: 270px; outline: none;
+  }
+  #game-name:focus { border-color: var(--orange); }
+  .save-status {
+    font-family: 'Share Tech Mono', monospace; font-size: 0.66rem; color: var(--mid);
+    min-width: 150px;
+  }
+  .save-status.ok { color: #5ec488; }
+  .save-status.pending { color: var(--court); }
+  .save-status.err { color: #e8786d; }
+  .gb-btn {
+    background: transparent; border: 1px solid rgba(200,137,42,0.35); color: var(--court);
+    border-radius: 3px; font-family: 'Barlow Condensed', sans-serif; font-weight: 600;
+    font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase;
+    padding: 6px 12px; cursor: pointer; transition: all 0.15s; white-space: nowrap;
+  }
+  .gb-btn:hover { background: rgba(200,137,42,0.12); border-color: var(--court); color: var(--cream); }
+  .gb-btn.primary { background: var(--orange); border-color: var(--orange); color: #fff; }
+  .gb-btn.primary:hover { background: var(--orange-lt); border-color: var(--orange-lt); }
+  .gb-btn.danger { border-color: rgba(192,57,43,0.4); color: #e8786d; }
+  .gb-btn.danger:hover { background: rgba(192,57,43,0.12); border-color: var(--red); color: #fff; }
+  .gb-user { font-size: 0.78rem; color: var(--chalk); font-family: 'Barlow Condensed', sans-serif; letter-spacing: 0.04em; }
+  .gb-user b { color: var(--cream); }
+
+  /* ── Overlays (sign-in + My Games) ── */
+  .overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    background: rgba(10,9,6,0.92);
+    display: none; align-items: center; justify-content: center; padding: 16px;
+    overflow-y: auto;
+  }
+  .overlay.show { display: flex; }
+  .card {
+    background: #14110c; border: 1px solid rgba(200,137,42,0.3); border-top: 3px solid var(--orange);
+    border-radius: 6px; width: 100%; max-width: 400px; padding: 22px 24px;
+    box-shadow: 0 18px 50px rgba(0,0,0,0.6);
+  }
+  .card.wide { max-width: 720px; }
+  .card h2 {
+    font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 1.35rem;
+    letter-spacing: 0.04em; text-transform: uppercase; color: var(--cream);
+  }
+  .card .card-sub {
+    font-family: 'Share Tech Mono', monospace; font-size: 0.62rem; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--court); margin: 2px 0 16px;
+  }
+  .tabs { display: flex; gap: 0; margin-bottom: 16px; border-bottom: 1px solid rgba(200,137,42,0.2); }
+  .tab {
+    flex: 1; background: none; border: none; border-bottom: 2px solid transparent;
+    color: var(--mid); font-family: 'Barlow Condensed', sans-serif; font-weight: 700;
+    font-size: 0.85rem; letter-spacing: 0.1em; text-transform: uppercase;
+    padding: 8px; cursor: pointer;
+  }
+  .tab.active { color: var(--cream); border-bottom-color: var(--orange); }
+  .auth-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+  .auth-field label {
+    font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mid);
+    font-family: 'Share Tech Mono', monospace;
+  }
+  .auth-field input {
+    background: #1a1610; border: 1px solid #3a3228; border-radius: 3px; color: var(--cream);
+    font-family: 'Barlow', sans-serif; font-size: 0.9rem; padding: 8px 10px; outline: none; width: 100%;
+  }
+  .auth-field input:focus { border-color: var(--orange); }
+  .auth-check { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; color: var(--chalk); margin: 2px 0 14px; }
+  .auth-error { color: #e8786d; font-size: 0.78rem; min-height: 1.1em; margin-bottom: 10px; }
+  .auth-submit {
+    width: 100%; background: var(--orange); color: #fff; border: none; border-radius: 3px;
+    font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 0.95rem;
+    letter-spacing: 0.1em; text-transform: uppercase; padding: 10px; cursor: pointer;
+  }
+  .auth-submit:hover { background: var(--orange-lt); }
+  .auth-submit:disabled { opacity: 0.6; cursor: wait; }
+  .auth-note { margin-top: 14px; font-size: 0.7rem; line-height: 1.45; color: var(--mid); }
+  .auth-link {
+    background: none; border: none; color: var(--court); cursor: pointer; font-size: 0.72rem;
+    text-decoration: underline; padding: 0; margin-top: 10px; font-family: 'Barlow', sans-serif;
+  }
+
+  .games-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+  .games-list { margin: 12px 0; max-height: 52vh; overflow-y: auto; border: 1px solid rgba(255,255,255,0.06); border-radius: 4px; }
+  .game-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .game-row:last-child { border-bottom: none; }
+  .game-row.current { background: rgba(232,87,10,0.08); }
+  .game-info { min-width: 0; }
+  .game-title { font-size: 0.9rem; color: var(--cream); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .game-detail { font-family: 'Share Tech Mono', monospace; font-size: 0.64rem; color: var(--mid); margin-top: 2px; }
+  .game-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .games-empty { padding: 28px 12px; text-align: center; color: var(--mid); font-size: 0.8rem; font-style: italic; }
+  .games-foot { display: flex; gap: 8px; flex-wrap: wrap; justify-content: space-between; align-items: center; }
+  .games-foot .grp { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* The final report only exists on paper */
+  .print-only { display: none; }
+
+  /* ── Print: every call, full page width, readable black-on-white ── */
+  @page { size: landscape; margin: 0.4in; }
+
+  @media print {
+    html, body { background: #fff !important; background-image: none !important; color: #000 !important; min-height: 0; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+    /* Hide everything that isn't the chart itself */
+    .gamebar, .overlay, .sidebar, .entry-panel,
+    .btn-export, .btn-clear, .btn-del, .btn-log { display: none !important; }
+    .log-header > div:last-child, .log-row > div:last-child { display: none; }
+
+    /* Header: game info, light version */
+    header { background: #fff; border-bottom: 2px solid #000; padding: 0 0 8px; }
+    header h1 { color: #000; }
+    header h1 .subtitle { color: #555; }
+    .meta-field label { color: #555; }
+    .meta-field input { background: #fff; color: #000; border: 1px solid #999; }
+
+    /* Let the log use the whole page and grow as long as it needs */
+    .app { display: block; min-height: 0; }
+    .main { display: block; padding: 10px 0 0; }
+    .log-panel { background: #fff; border: 1px solid #999; border-radius: 0; overflow: visible; }
+    .log-body { max-height: none !important; overflow: visible !important; }
+
+    .log-header, .log-row { grid-template-columns: 50px 62px 95px 100px 90px 80px 72px 72px 1fr; }
+    .log-header { background: #eee; border-bottom: 2px solid #000; }
+    .log-header div { color: #000; border-right: 1px solid #ccc; }
+    .log-row { background: #fff !important; border-bottom: 1px solid #ccc; break-inside: avoid; page-break-inside: avoid; }
+    .log-row:nth-child(even) { background: #f4f4f4 !important; }
+    .log-row div { color: #000; border-right: 1px solid #ddd; }
+    .log-row .cell-qtr, .log-row .cell-time { color: #000; }
+    .log-row .cell-notes { color: #222; font-style: normal; }
+    .empty-state { color: #555; }
+
+    /* Badges: black text with an outline so they read on paper */
+    .badge, .pos-badge, .cov-badge { background: #fff !important; color: #000 !important; border: 1px solid #000 !important; }
+    .verdict-cc, .verdict-ncc, .verdict-ci, .verdict-nci { color: #000 !important; font-weight: bold; }
+
+    /* Final report: game breakdown + per-referee breakdown, then the call log on a fresh page */
+    .print-only { display: block; }
+    .pr-title { font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 18pt; letter-spacing: 0.04em; text-transform: uppercase; margin: 10px 0 2px; }
+    .pr-sub { font-size: 9pt; color: #333; margin-bottom: 4px; }
+    .pr-h { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 11pt; letter-spacing: 0.1em; text-transform: uppercase; border-bottom: 1.5px solid #000; margin: 14px 0 7px; padding-bottom: 2px; break-after: avoid; }
+    .pr-log-h { break-before: page; margin-top: 0; }
+    .pr-grid { display: grid; gap: 10px; align-items: start; }
+    .pr-grid.c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .pr-grid.c2 { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); margin-top: 10px; }
+    .pr-grid > * { min-width: 0; }
+    .pr-grid { padding-right: 2px; }  /* room for the outer edge of collapsed table borders */
+    .pr-t { width: 100%; border-collapse: collapse; font-size: 8.5pt; break-inside: avoid; }
+    .pr-t th { text-align: left; background: #eee; border: 1px solid #999; padding: 3px 6px; font-size: 7.5pt; letter-spacing: 0.06em; text-transform: uppercase; }
+    .pr-t td { border: 1px solid #ccc; padding: 3px 6px; color: #000; }
+    .pr-t th.n, .pr-t td.n { text-align: right; font-family: 'Share Tech Mono', monospace; }
+    .pr-t tr.tot td { font-weight: 700; background: #f4f4f4; }
+    .pr-ref { border: 1px solid #999; padding: 7px 9px; margin-bottom: 10px; break-inside: avoid; }
+    .pr-ref-h { display: flex; justify-content: space-between; align-items: baseline; font-weight: 700; font-size: 11pt; margin-bottom: 6px; }
+    .pr-ref-h span { font-weight: 400; font-size: 9pt; color: #333; }
+    .pr-types { font-size: 8.5pt; margin-top: 6px; color: #222; line-height: 1.4; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <div class="whistle-icon">🏀</div>
+    <h1>
+      WhistleWatch
+      <span class="subtitle">A Basketball Officiating Call Charting Tool - TBarz16 · Venmo: Ty-Barzak</span>
+    </h1>
+  </div>
+  <div class="game-meta">
+    <div class="meta-field">
+      <label>Date</label>
+      <input type="date" id="game-date">
+    </div>
+    <div class="meta-field">
+      <label>Home Team</label>
+      <input type="text" id="home-team" placeholder="Home" class="wide">
+    </div>
+    <div class="meta-field">
+      <label>Away Team</label>
+      <input type="text" id="away-team" placeholder="Away" class="wide">
+    </div>
+    <div class="meta-field">
+      <label>Crew Chief</label>
+      <input type="text" id="ref1" placeholder="Ref #1">
+    </div>
+    <div class="meta-field">
+      <label>Ref 2</label>
+      <input type="text" id="ref2" placeholder="Ref #2">
+    </div>
+    <div class="meta-field">
+      <label>Ref 3</label>
+      <input type="text" id="ref3" placeholder="Ref #3">
+    </div>
+  </div>
+</header>
+
+<div class="gamebar" id="gamebar">
+  <div class="gb-left">
+    <span class="gb-label">Game</span>
+    <input type="text" id="game-name" placeholder="Name this game (e.g. Smith vs Jones 12/7)" maxlength="80">
+    <span class="save-status" id="save-status">Not saved yet</span>
+  </div>
+  <div class="gb-right">
+    <button class="gb-btn" type="button" onclick="openGames()">📂 My Games</button>
+    <button class="gb-btn" type="button" onclick="newGame()">＋ New Game</button>
+    <button class="gb-btn primary" type="button" onclick="saveNow(true)">💾 Save</button>
+    <span class="gb-user">👤 <b id="user-name"></b></span>
+    <button class="gb-btn" type="button" onclick="signOut()">Sign out</button>
+  </div>
+</div>
+
+<div class="app">
+  <div class="main">
+
+    <!-- Final report (print only; filled in by renderPrintReport) -->
+    <div class="print-only" id="print-report"></div>
+
+    <!-- Entry Form -->
+    <div class="entry-panel">
+      <div class="panel-label">Log a Call</div>
+      <div class="entry-grid">
+        <div class="field-group">
+          <label>Qtr</label>
+          <select id="e-qtr">
+            <option>Q1</option><option>Q2</option>
+            <option>Q3</option><option>Q4</option>
+            <option>OT1</option><option>OT2</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>Game Clock</label>
+          <input type="text" id="e-time" placeholder="e.g. 4:22">
+        </div>
+        <div class="field-group">
+          <label>Call Type</label>
+          <select id="e-type">
+            <optgroup label="Personal Fouls">
+              <option value="SF|foul">Shooting Foul</option>
+              <option value="PC|foul">Player Control</option>
+              <option value="HAND|foul">Ball Handler</option>
+              <option value="SCREEN|foul">Illegal Screen</option>
+              <option value="FOM|foul">Freedom of Movement</option>
+              <option value="POST|foul">Post Play (Defense)</option>
+              <option value="REB|foul">Rebounding</option>
+            </optgroup>
+            <optgroup label="Technical / Flagrant">
+              <option value="TECH|tech">Technical Foul</option>
+              <option value="FLAG1|tech">Flagrant 1</option>
+              <option value="FLAG2|tech">Flagrant 2</option>
+            </optgroup>
+            <optgroup label="Violations">
+              <option value="TRAVEL|vio">Traveling</option>
+              <option value="DBL|vio">Double Dribble</option>
+              <option value="CARRY|vio">Carry / Palming</option>
+              <option value="OOB|vio">Out of Bounds</option>
+              <option value="BACK|vio">Backcourt</option>
+              <option value="LANE|vio">Lane Violation</option>
+              <option value="GOAL|vio">Goaltending / Int.</option>
+              <option value="3SEC|vio">3-Second</option>
+              <option value="5SEC|vio">5-Second</option>
+              <option value="10SEC|vio">10-Second</option>
+              <option value="SHOT|vio">Shot Clock Violation</option>
+              <option value="KICKING|vio">Kicking Violation</option>
+            </optgroup>
+            <optgroup label="Stoppages / Other">
+              <option value="HELD|stop">Held Ball</option>
+              <option value="TO|stop">Team Timeout</option>
+              <option value="MEDIA|stop">Media Timeout</option>
+              <option value="REVIEW|stop">Replay Review</option>
+              <option value="CLOCK|stop">Clock / Timing</option>
+              <option value="OTHER|other">Other</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>On Team</label>
+          <select id="e-team">
+            <option value="">— N/A —</option>
+            <option id="opt-home" value="home">Home</option>
+            <option id="opt-away" value="away">Away</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>Called By</label>
+          <select id="e-ref">
+            <option value="">— Unknown —</option>
+            <option id="opt-r1">Chief</option>
+            <option id="opt-r2">Ref 2</option>
+            <option id="opt-r3">Ref 3</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>Position</label>
+          <select id="e-pos">
+            <option value="">— N/A —</option>
+            <option value="Lead">Lead</option>
+            <option value="Center">Center</option>
+            <option value="Trail">Trail</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>Coverage</label>
+          <select id="e-cov">
+            <option value="">— N/A —</option>
+            <option value="Primary">Primary</option>
+            <option value="Secondary">Secondary</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>Verdict</label>
+          <select id="e-verdict">
+            <option value="">— N/A —</option>
+            <option value="CC">CC — Call Correct</option>
+            <option value="NCC">NCC — No Call Correct</option>
+            <option value="CI">CI — Call Incorrect</option>
+            <option value="NCI">NCI — No Call Incorrect</option>
+          </select>
+        </div>
+        <div class="field-group notes-field">
+          <label>Notes</label>
+          <input type="text" id="e-notes" placeholder="Context, player, situation...">
+        </div>
+        <button class="btn-log" onclick="logCall()">+ Log</button>
+      </div>
+    </div>
+
+    <!-- Call Log -->
+    <div class="log-panel">
+      <div class="log-header">
+        <div>Qtr</div>
+        <div>Clock</div>
+        <div>Call</div>
+        <div>Type</div>
+        <div>Team</div>
+        <div>Ref</div>
+        <div>Position</div>
+        <div>Coverage</div>
+        <div>Notes / Verdict</div>
+        <div></div>
+      </div>
+      <div class="log-body" id="log-body">
+        <div class="empty-state">No calls logged yet — use the form above to begin film breakdown.</div>
+      </div>
+    </div>
+
+    <!-- Per-referee breakdown (print only; sits after the call log) -->
+    <div class="print-only" id="print-report-refs"></div>
+
+  </div>
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+
+    <!-- Team Fouls -->
+    <div>
+      <div class="sidebar-section-title">Team Fouls (Total)</div>
+      <div class="team-fouls">
+        <div class="team-foul-box">
+          <div class="team-name" id="sb-home">HOME</div>
+          <div class="foul-count" id="sb-home-fouls">0</div>
+        </div>
+        <div class="team-foul-box">
+          <div class="team-name" id="sb-away">AWAY</div>
+          <div class="foul-count" id="sb-away-fouls">0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quarter Breakdown -->
+    <div>
+      <div class="sidebar-section-title">Calls by Quarter</div>
+      <table class="qtr-table" id="qtr-table">
+        <thead>
+          <tr>
+            <th>Type</th>
+            <th>Q1</th><th>Q2</th><th>Q3</th><th>Q4</th>
+          </tr>
+        </thead>
+        <tbody id="qtr-body">
+          <tr><td colspan="5" style="color:var(--mid);font-style:italic;font-size:0.65rem;padding:8px;">No data yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Calls per Ref -->
+    <div>
+      <div class="sidebar-section-title">Calls per Ref</div>
+      <div class="ref-list" id="ref-list">
+        <div style="color:var(--mid);font-size:0.7rem;font-style:italic;">No assignments logged.</div>
+      </div>
+    </div>
+
+    <!-- Calls by Referee Position -->
+    <div>
+      <div class="sidebar-section-title">Calls by Position</div>
+      <div id="pos-list">
+        <div style="color:var(--mid);font-size:0.7rem;font-style:italic;">No position data logged.</div>
+      </div>
+    </div>
+
+    <!-- Calls by Coverage Area -->
+    <div>
+      <div class="sidebar-section-title">Calls by Coverage Area</div>
+      <div id="cov-list">
+        <div style="color:var(--mid);font-size:0.7rem;font-style:italic;">No coverage data logged.</div>
+      </div>
+    </div>
+
+    <!-- Verdict Tracker -->
+    <div>
+      <div class="sidebar-section-title">Verdict Tracker</div>
+      <div class="verdict-grid">
+        <div class="verdict-box vb-cc">
+          <div class="vb-code">CC</div>
+          <div class="vb-num" id="vb-cc">0</div>
+          <div class="vb-label">Call Correct</div>
+        </div>
+        <div class="verdict-box vb-ncc">
+          <div class="vb-code">NCC</div>
+          <div class="vb-num" id="vb-ncc">0</div>
+          <div class="vb-label">No Call Correct</div>
+        </div>
+        <div class="verdict-box vb-ci">
+          <div class="vb-code">CI</div>
+          <div class="vb-num" id="vb-ci">0</div>
+          <div class="vb-label">Call Incorrect</div>
+        </div>
+        <div class="verdict-box vb-nci">
+          <div class="vb-code">NCI</div>
+          <div class="vb-num" id="vb-nci">0</div>
+          <div class="vb-label">No Call Incorrect</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Export -->
+    <div class="export-bar">
+      <button class="btn-export" onclick="exportCSV()">⬇ Export CSV</button>
+      <button class="btn-export" onclick="window.print()">🖨 Print Sheet</button>
+      <button class="btn-clear" onclick="clearAll()">✕ Clear Session</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- Sign in / Create account -->
+<div class="overlay" id="auth-overlay">
+  <div class="card">
+    <h2>WhistleWatch</h2>
+    <div class="card-sub">Sign in to save &amp; resume your games</div>
+    <div class="tabs">
+      <button class="tab active" type="button" id="tab-in" onclick="setAuthMode('in')">Sign In</button>
+      <button class="tab" type="button" id="tab-up" onclick="setAuthMode('up')">Create Account</button>
+    </div>
+    <form id="auth-form" onsubmit="submitAuth(event)" novalidate>
+      <div class="auth-field">
+        <label for="auth-user">Username</label>
+        <input type="text" id="auth-user" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="24">
+      </div>
+      <div class="auth-field">
+        <label for="auth-pass">Password</label>
+        <input type="password" id="auth-pass" autocomplete="current-password">
+      </div>
+      <div class="auth-field" id="auth-confirm-wrap" style="display:none;">
+        <label for="auth-pass2">Confirm Password</label>
+        <input type="password" id="auth-pass2" autocomplete="new-password">
+      </div>
+      <label class="auth-check">
+        <input type="checkbox" id="auth-keep"> Keep me signed in on this device
+      </label>
+      <div class="auth-error" id="auth-error" role="alert"></div>
+      <button class="auth-submit" type="submit" id="auth-submit">Sign In</button>
+    </form>
+    <button class="auth-link" type="button" id="auth-forgot" onclick="forgotPassword()">Forgot password?</button>
+    <p class="auth-note">
+      Accounts and saved games live in <b>this browser on this device</b> — they don't sync to other
+      computers or phones. Use <b>My Games → Export Backup</b> to move or back up your games.
+      Passwords can't be recovered.
+    </p>
+  </div>
+</div>
+
+<!-- My Games -->
+<div class="overlay" id="games-overlay">
+  <div class="card wide">
+    <div class="games-head">
+      <h2>My Games</h2>
+      <button class="gb-btn" type="button" onclick="closeGames()">✕ Close</button>
+    </div>
+    <div class="card-sub" id="games-sub">Saved games</div>
+    <div class="games-list" id="games-list"></div>
+    <div class="games-foot">
+      <div class="grp">
+        <button class="gb-btn primary" type="button" onclick="newGame(); closeGames();">＋ New Game</button>
+      </div>
+      <div class="grp">
+        <button class="gb-btn" type="button" onclick="exportBackup()">⬇ Export Backup</button>
+        <button class="gb-btn" type="button" onclick="document.getElementById('import-file').click()">⬆ Import Backup</button>
+        <input type="file" id="import-file" accept="application/json,.json" style="display:none" onchange="importBackup(event)">
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let calls = [];
+let nextId = 1;
+
+const BADGE_MAP = {
+  foul:  ['badge-foul',  'FOUL'],
+  vio:   ['badge-vio',   'VIOLATION'],
+  stop:  ['badge-stop',  'STOPPAGE'],
+  tech:  ['badge-tech',  'TECHNICAL'],
+  other: ['badge-other', 'OTHER'],
+};
+
+const VERDICT_MAP = {
+  CC:  'verdict-cc',
+  NCC: 'verdict-ncc',
+  CI:  'verdict-ci',
+  NCI: 'verdict-nci',
+};
+
+function getTeamName(side) {
+  const h = document.getElementById('home-team').value.trim() || 'Home';
+  const a = document.getElementById('away-team').value.trim() || 'Away';
+  return side === 'home' ? h : side === 'away' ? a : '—';
+}
+
+function getRefName(refId) {
+  if (!refId) return '—';
+  const map = {
+    Chief:   document.getElementById('ref1').value.trim() || 'Chief',
+    'Ref 2': document.getElementById('ref2').value.trim() || 'Ref 2',
+    'Ref 3': document.getElementById('ref3').value.trim() || 'Ref 3',
+  };
+  return map[refId] || refId;
+}
+
+function logCall() {
+  const qtr     = document.getElementById('e-qtr').value;
+  const time    = document.getElementById('e-time').value.trim() || '—';
+  const typeRaw = document.getElementById('e-type').value;
+  const team    = document.getElementById('e-team').value;
+  const ref     = document.getElementById('e-ref').value;
+  const pos     = document.getElementById('e-pos').value;
+  const cov     = document.getElementById('e-cov').value;
+  const verdict = document.getElementById('e-verdict').value;
+  const notes   = document.getElementById('e-notes').value.trim();
+
+  const [code, cat] = typeRaw.split('|');
+  const call = { id: nextId++, qtr, time, code, cat, team, ref, pos, cov, verdict, notes };
+  calls.push(call);
+  document.getElementById('e-time').value = '';
+  document.getElementById('e-notes').value = '';
+  render();
+}
+
+function deleteCall(id) {
+  calls = calls.filter(c => c.id !== id);
+  render();
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, ch => (
+    {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]
+  ));
+}
+
+function render() {
+  renderLog();
+  renderTeamFouls();
+  renderQtrTable();
+  renderRefList();
+  renderPosList();
+  renderCovList();
+  renderVerdicts();
+  syncRefOptions();
+  renderPrintReport();
+  if (typeof scheduleSave === 'function') scheduleSave();
+}
+
+/* ═══════════ Final report (shown only when printing) ═══════════ */
+const CAT_LABELS = { foul: 'Fouls', vio: 'Violations', tech: 'Technical', stop: 'Stoppages', other: 'Other' };
+const CAT_ORDER  = ['foul', 'vio', 'tech', 'stop', 'other'];
+
+function prTypeLabels() {
+  const m = {};
+  document.querySelectorAll('#e-type option').forEach(o => { m[o.value.split('|')[0]] = o.textContent.trim(); });
+  return m;
+}
+
+function prCounts(list) {
+  const c = { cat: {}, type: {}, pos: { Lead: 0, Center: 0, Trail: 0, none: 0 },
+              cov: { Primary: 0, Secondary: 0, none: 0 }, ver: { CC: 0, NCC: 0, CI: 0, NCI: 0 }, ungraded: 0 };
+  list.forEach(x => {
+    c.cat[x.cat] = (c.cat[x.cat] || 0) + 1;
+    c.type[x.code] = (c.type[x.code] || 0) + 1;
+    c.pos[c.pos[x.pos] !== undefined && x.pos ? x.pos : 'none']++;
+    c.cov[c.cov[x.cov] !== undefined && x.cov ? x.cov : 'none']++;
+    if (c.ver[x.verdict] !== undefined) c.ver[x.verdict]++; else c.ungraded++;
+  });
+  return c;
+}
+
+function prTable(title, rows) {
+  return `<table class="pr-t"><thead><tr><th>${esc(title)}</th><th class="n"></th></tr></thead><tbody>` +
+    rows.map(([l, v]) => `<tr><td>${esc(l)}</td><td class="n">${esc(v)}</td></tr>`).join('') +
+    `</tbody></table>`;
+}
+
+function prPositionRows(c) {
+  const r = [['Lead', c.pos.Lead], ['Center', c.pos.Center], ['Trail', c.pos.Trail]];
+  if (c.pos.none) r.push(['Not specified', c.pos.none]);
+  return r;
+}
+function prCoverageRows(c) {
+  const r = [['Primary', c.cov.Primary], ['Secondary', c.cov.Secondary]];
+  if (c.cov.none) r.push(['Not specified', c.cov.none]);
+  return r;
+}
+function prVerdictRows(c) {
+  const v = c.ver, graded = v.CC + v.NCC + v.CI + v.NCI, right = v.CC + v.NCC;
+  const r = [['CC — Call Correct', v.CC], ['NCC — No Call Correct', v.NCC],
+             ['CI — Call Incorrect', v.CI], ['NCI — No Call Incorrect', v.NCI]];
+  if (c.ungraded) r.push(['Not graded', c.ungraded]);
+  r.push(['Accuracy (CC + NCC)', graded ? `${Math.round(right / graded * 100)}% (${right}/${graded})` : '—']);
+  return r;
+}
+function prCategoryRows(c) {
+  const r = CAT_ORDER.filter(k => c.cat[k]).map(k => [CAT_LABELS[k], c.cat[k]]);
+  return r.length ? r : [['No calls', 0]];
+}
+function prTypeEntries(c, labels) {
+  return Object.entries(c.type).sort((a, b) => b[1] - a[1]).map(([code, n]) => [labels[code] || code, n]);
+}
+
+function prQuarterTable(list) {
+  const periods = ['Q1', 'Q2', 'Q3', 'Q4'];
+  ['OT1', 'OT2'].forEach(p => { if (list.some(c => c.qtr === p)) periods.push(p); });
+  const cats = CAT_ORDER.filter(k => list.some(c => c.cat === k));
+  if (!cats.length) return '';
+  const cell = n => `<td class="n">${n || '—'}</td>`;
+  const head = `<tr><th>Type</th>${periods.map(p => `<th class="n">${p}</th>`).join('')}<th class="n">Total</th></tr>`;
+  const body = cats.map(k =>
+    `<tr><td>${CAT_LABELS[k]}</td>${periods.map(p => cell(list.filter(c => c.cat === k && c.qtr === p).length)).join('')}` +
+    `<td class="n">${list.filter(c => c.cat === k).length}</td></tr>`).join('');
+  const tot = `<tr class="tot"><td>All calls</td>${periods.map(p => cell(list.filter(c => c.qtr === p).length)).join('')}` +
+    `<td class="n">${list.length}</td></tr>`;
+  return `<table class="pr-t"><thead>${head}</thead><tbody>${body}${tot}</tbody></table>`;
+}
+
+function renderPrintReport() {
+  const box = byId('print-report');            // top of the report: header + overall breakdown
+  const refsBox = byId('print-report-refs');   // after the call log: per-referee breakdown
+  if (!box || !refsBox) return;
+  refsBox.innerHTML = '';
+  const m = readMeta();
+  const home = (m.home || '').trim() || 'Home';
+  const away = (m.away || '').trim() || 'Away';
+  const gname = byId('game-name').value.trim();
+  const crew = [m.ref1, m.ref2, m.ref3].map(x => (x || '').trim()).filter(Boolean).join(', ');
+  const n = calls.length;
+
+  let html = `<div class="pr-title">Officiating Call Report</div>` +
+    `<div class="pr-sub">${esc(home)} vs ${esc(away)}${m.date ? ' · ' + esc(m.date) : ''}` +
+    `${gname ? ' · ' + esc(gname) : ''}${crew ? ' · Crew: ' + esc(crew) : ''} · ${n} call${n === 1 ? '' : 's'} logged</div>`;
+
+  if (!n) { box.innerHTML = html + `<div class="pr-sub">No calls logged.</div>`; return; }
+
+  const labels = prTypeLabels();
+  const all = prCounts(calls);
+  const fouls = side => calls.filter(c => c.team === side && (c.cat === 'foul' || c.cat === 'tech')).length;
+
+  html += `<div class="pr-h">Game Breakdown</div>
+    <div class="pr-grid c4">
+      ${prTable('Team Fouls', [[home, fouls('home')], [away, fouls('away')]])}
+      ${prTable('Calls by Position', prPositionRows(all))}
+      ${prTable('Calls by Coverage Area', prCoverageRows(all))}
+      ${prTable('Verdict Tracker', prVerdictRows(all))}
+    </div>
+    <div class="pr-grid c2">
+      <div>${prQuarterTable(calls)}</div>
+      ${prTable('Calls by Type', prTypeEntries(all, labels))}
+    </div>`;
+
+  // Per-referee breakdown
+  const groups = {};
+  calls.forEach(c => {
+    const key = c.ref ? getRefName(c.ref) : 'Unassigned';
+    (groups[key] = groups[key] || []).push(c);
+  });
+  const refs = Object.entries(groups).sort((a, b) => b[1].length - a[1].length);
+
+  const refsHtml = `<div class="pr-h">Breakdown by Referee</div>` + refs.map(([name, list]) => {
+    const c = prCounts(list);
+    const types = prTypeEntries(c, labels).map(([l, k]) => `${esc(l)} <b>${k}</b>`).join(' &nbsp;·&nbsp; ');
+    return `<div class="pr-ref">
+      <div class="pr-ref-h">${esc(name)}<span>${list.length} call${list.length === 1 ? '' : 's'}</span></div>
+      <div class="pr-grid c4">
+        ${prTable('Call Category', prCategoryRows(c))}
+        ${prTable('Position', prPositionRows(c))}
+        ${prTable('Coverage Area', prCoverageRows(c))}
+        ${prTable('Verdicts', prVerdictRows(c))}
+      </div>
+      <div class="pr-types"><b>Call types:</b> ${types}</div>
+    </div>`;
+  }).join('');
+
+  box.innerHTML = html + `<div class="pr-h pr-log-h">Call Log</div>`;
+  refsBox.innerHTML = refsHtml;
+}
+window.addEventListener('beforeprint', () => renderPrintReport());
+
+function renderLog() {
+  const body = document.getElementById('log-body');
+  if (calls.length === 0) {
+    body.innerHTML = '<div class="empty-state">No calls logged yet — use the form above to begin film breakdown.</div>';
+    return;
+  }
+  body.innerHTML = calls.map(c => {
+    const [badgeClass, badgeLabel] = BADGE_MAP[c.cat] || BADGE_MAP.other;
+    const teamName = getTeamName(c.team);
+    const refName  = getRefName(c.ref);
+    const verdictClass = VERDICT_MAP[c.verdict] || '';
+    const verdictHtml = c.verdict ? `<span class="${verdictClass}" style="margin-left:6px;">${esc(c.verdict)}</span>` : '';
+    const posHtml = c.pos ? `<span class="pos-badge">${esc(c.pos)}</span>` : '<span style="color:var(--mid)">—</span>';
+    const covHtml = c.cov ? `<span class="cov-badge">${esc(c.cov)}</span>` : '<span style="color:var(--mid)">—</span>';
+    return `
+      <div class="log-row">
+        <div class="cell-qtr">${esc(c.qtr)}</div>
+        <div class="cell-time">${esc(c.time)}</div>
+        <div><span class="badge ${badgeClass}">${esc(c.code)}</span></div>
+        <div><span style="font-size:0.65rem;color:var(--mid);">${badgeLabel}</span></div>
+        <div style="font-size:0.7rem;">${esc(teamName)}</div>
+        <div style="font-size:0.7rem;">${esc(refName)}</div>
+        <div>${posHtml}</div>
+        <div>${covHtml}</div>
+        <div class="cell-notes">${esc(c.notes)}${verdictHtml}</div>
+        <div><button class="btn-del" onclick="deleteCall(${Number(c.id)})" title="Remove">✕</button></div>
+      </div>`;
+  }).join('');
+  body.scrollTop = body.scrollHeight;
+}
+
+function renderTeamFouls() {
+  const h = document.getElementById('home-team').value.trim() || 'HOME';
+  const a = document.getElementById('away-team').value.trim() || 'AWAY';
+  document.getElementById('sb-home').textContent = h;
+  document.getElementById('sb-away').textContent = a;
+  const foulCats = ['foul','tech'];
+  const hf = calls.filter(c => c.team === 'home' && foulCats.includes(c.cat)).length;
+  const af = calls.filter(c => c.team === 'away' && foulCats.includes(c.cat)).length;
+  const hEl = document.getElementById('sb-home-fouls');
+  const aEl = document.getElementById('sb-away-fouls');
+  hEl.textContent = hf;
+  hEl.className = 'foul-count' + (hf >= 5 ? ' danger' : hf >= 3 ? ' warn' : '');
+  aEl.textContent = af;
+  aEl.className = 'foul-count' + (af >= 5 ? ' danger' : af >= 3 ? ' warn' : '');
+}
+
+function renderQtrTable() {
+  const qtrs = ['Q1','Q2','Q3','Q4'];
+  const cats = { foul:'Fouls', vio:'Violations', tech:'Technical', stop:'Stoppages' };
+  const tbody = document.getElementById('qtr-body');
+  const data = {};
+  calls.forEach(c => {
+    const cat = cats[c.cat] || 'Other';
+    if (!data[cat]) data[cat] = {Q1:0,Q2:0,Q3:0,Q4:0};
+    if (data[cat][c.qtr] !== undefined) data[cat][c.qtr]++;
+  });
+  const rows = Object.entries(data);
+  if (rows.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" style="color:var(--mid);font-style:italic;font-size:0.65rem;padding:8px;">No data yet.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = rows.map(([cat, q]) => {
+    const max = Math.max(...Object.values(q));
+    return `<tr>
+      <td>${cat}</td>
+      ${qtrs.map(qtr => `<td class="${q[qtr] === max && max > 0 ? 'qtr-hot' : ''}">${q[qtr] || '—'}</td>`).join('')}
+    </tr>`;
+  }).join('');
+}
+
+function renderRefList() {
+  const counts = {};
+  calls.forEach(c => {
+    if (c.ref) {
+      const name = getRefName(c.ref);
+      counts[name] = (counts[name] || 0) + 1;
+    }
+  });
+  const entries = Object.entries(counts).sort((a,b) => b[1]-a[1]);
+  const list = document.getElementById('ref-list');
+  if (entries.length === 0) {
+    list.innerHTML = '<div style="color:var(--mid);font-size:0.7rem;font-style:italic;">No assignments logged.</div>';
+    return;
+  }
+  list.innerHTML = entries.map(([name, n]) => `
+    <div class="stat-row">
+      <span class="stat-label">${esc(name)}</span>
+      <span class="stat-val">${n} call${n!==1?'s':''}</span>
+    </div>`).join('');
+}
+
+function renderPosList() {
+  const counts = { Lead: 0, Center: 0, Trail: 0 };
+  let any = false;
+  calls.forEach(c => { if (c.pos && counts[c.pos] !== undefined) { counts[c.pos]++; any = true; } });
+  const el = document.getElementById('pos-list');
+  if (!any) {
+    el.innerHTML = '<div style="color:var(--mid);font-size:0.7rem;font-style:italic;">No position data logged.</div>';
+    return;
+  }
+  el.innerHTML = Object.entries(counts).map(([pos, n]) => `
+    <div class="stat-row">
+      <span class="stat-label">${pos}</span>
+      <span class="stat-val">${n}</span>
+    </div>`).join('');
+}
+
+function renderCovList() {
+  const counts = { Primary: 0, Secondary: 0 };
+  let any = false;
+  calls.forEach(c => { if (c.cov && counts[c.cov] !== undefined) { counts[c.cov]++; any = true; } });
+  const el = document.getElementById('cov-list');
+  if (!any) {
+    el.innerHTML = '<div style="color:var(--mid);font-size:0.7rem;font-style:italic;">No coverage data logged.</div>';
+    return;
+  }
+  el.innerHTML = Object.entries(counts).map(([cov, n]) => `
+    <div class="stat-row">
+      <span class="stat-label">${cov}</span>
+      <span class="stat-val">${n}</span>
+    </div>`).join('');
+}
+
+function renderVerdicts() {
+  const counts = { CC: 0, NCC: 0, CI: 0, NCI: 0 };
+  calls.forEach(c => { if (c.verdict && counts[c.verdict] !== undefined) counts[c.verdict]++; });
+  document.getElementById('vb-cc').textContent  = counts.CC;
+  document.getElementById('vb-ncc').textContent = counts.NCC;
+  document.getElementById('vb-ci').textContent  = counts.CI;
+  document.getElementById('vb-nci').textContent = counts.NCI;
+}
+
+function syncRefOptions() {
+  const r1 = document.getElementById('ref1').value.trim() || 'Chief';
+  const r2 = document.getElementById('ref2').value.trim() || 'Ref 2';
+  const r3 = document.getElementById('ref3').value.trim() || 'Ref 3';
+  document.getElementById('opt-r1').textContent = r1;
+  document.getElementById('opt-r2').textContent = r2;
+  document.getElementById('opt-r3').textContent = r3;
+  const h = document.getElementById('home-team').value.trim() || 'Home';
+  const a = document.getElementById('away-team').value.trim() || 'Away';
+  document.getElementById('opt-home').textContent = h;
+  document.getElementById('opt-away').textContent = a;
+}
+
+function exportCSV() {
+  const h = document.getElementById('home-team').value.trim() || 'Home';
+  const a = document.getElementById('away-team').value.trim() || 'Away';
+  const date = document.getElementById('game-date').value || 'Unknown Date';
+  const header = ['#','Quarter','Clock','Code','Category','Team','Ref','Position','Coverage','Verdict','Notes'];
+  const rows = calls.map((c,i) => [
+    i+1, c.qtr, c.time, c.code, c.cat.toUpperCase(),
+    getTeamName(c.team), getRefName(c.ref),
+    c.pos || '', c.cov || '', c.verdict || '',
+    `"${c.notes.replace(/"/g,'""')}"`
+  ]);
+  const csv = [
+    `# Basketball Officiating Call Charting Tool — ${h} vs ${a} — ${date}`,
+    header.join(','),
+    ...rows.map(r => r.join(','))
+  ].join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a2 = document.createElement('a');
+  a2.href = url;
+  a2.download = `call-chart-${date}.csv`;
+  a2.click();
+  URL.revokeObjectURL(url);
+}
+
+function clearAll() {
+  if (confirm('Clear all logged calls in this game? This cannot be undone.')) {
+    calls = []; nextId = 1;
+    render();
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Accounts & saved games
+   Everything below stores data in this browser's localStorage.
+   ═══════════════════════════════════════════════════════════ */
+const byId = id => document.getElementById(id);
+
+const LS_USERS     = 'ww_users_v1';
+const SESSION_KEY  = 'ww_session_v1';
+const LASTUSER_KEY = 'ww_lastuser_v1';
+const gamesKey = u => 'ww_games_v1_' + u;
+const lastKey  = u => 'ww_last_v1_' + u;
+
+let currentUser   = null;
+let currentGameId = null;
+let saveTimer     = null;
+let suppressSave  = false;
+let authMode      = 'in';
+
+/* ── storage helpers (never throw) ── */
+function store(kind) {
+  try { return kind === 'session' ? window.sessionStorage : window.localStorage; } catch (e) { return null; }
+}
+function jget(key, fallback, kind) {
+  try { const s = store(kind); const v = s && s.getItem(key); return v ? JSON.parse(v) : fallback; }
+  catch (e) { return fallback; }
+}
+function jset(key, val, kind) {
+  try { const s = store(kind); if (!s) return false; s.setItem(key, JSON.stringify(val)); return true; }
+  catch (e) { return false; }
+}
+function jdel(key, kind) {
+  try { const s = store(kind); if (s) s.removeItem(key); } catch (e) {}
+}
+const storageOK = (() => {
+  try { const s = window.localStorage; s.setItem('ww_t', '1'); s.removeItem('ww_t'); return true; }
+  catch (e) { return false; }
+})();
+
+/* ── password hashing ── */
+const te = new TextEncoder();
+const hex = b => Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+const unhex = h => new Uint8Array((h.match(/../g) || []).map(x => parseInt(x, 16)));
+function randomHex(n) {
+  const a = new Uint8Array(n);
+  if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(a);
+  else for (let i = 0; i < n; i++) a[i] = Math.floor(Math.random() * 256);
+  return hex(a);
+}
+
+const SHA_K = [
+  0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+  0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+  0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+  0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+  0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+];
+/* Pure-JS SHA-256, used only when the browser has no WebCrypto (e.g. plain http pages). */
+function sha256(msg) {
+  const l = msg.length;
+  const buf = new Uint8Array(((l + 9 + 63) >> 6) << 6);
+  buf.set(msg); buf[l] = 0x80;
+  const dv = new DataView(buf.buffer);
+  dv.setUint32(buf.length - 4, (l * 8) >>> 0);
+  dv.setUint32(buf.length - 8, Math.floor(l * 8 / 4294967296));
+  let h = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const w = new Uint32Array(64);
+  for (let i = 0; i < buf.length; i += 64) {
+    for (let t = 0; t < 16; t++) w[t] = dv.getUint32(i + t * 4);
+    for (let t = 16; t < 64; t++) {
+      const x = w[t-15], y = w[t-2];
+      const s0 = ((x>>>7)|(x<<25)) ^ ((x>>>18)|(x<<14)) ^ (x>>>3);
+      const s1 = ((y>>>17)|(y<<15)) ^ ((y>>>19)|(y<<13)) ^ (y>>>10);
+      w[t] = (w[t-16] + s0 + w[t-7] + s1) >>> 0;
+    }
+    let [a,b,c,d,e,f,g,hh] = h;
+    for (let t = 0; t < 64; t++) {
+      const S1 = ((e>>>6)|(e<<26)) ^ ((e>>>11)|(e<<21)) ^ ((e>>>25)|(e<<7));
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (hh + S1 + ch + SHA_K[t] + w[t]) >>> 0;
+      const S0 = ((a>>>2)|(a<<30)) ^ ((a>>>13)|(a<<19)) ^ ((a>>>22)|(a<<10));
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) >>> 0;
+      hh = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    h = [(h[0]+a)>>>0,(h[1]+b)>>>0,(h[2]+c)>>>0,(h[3]+d)>>>0,(h[4]+e)>>>0,(h[5]+f)>>>0,(h[6]+g)>>>0,(h[7]+hh)>>>0];
+  }
+  const out = new Uint8Array(32), odv = new DataView(out.buffer);
+  h.forEach((v, i) => odv.setUint32(i * 4, v));
+  return out;
+}
+function jsHash(pw, saltHex, iter) {
+  const base = new Uint8Array([...unhex(saltHex), ...te.encode(pw)]);
+  let h = sha256(base);
+  for (let i = 1; i < iter; i++) {
+    const m = new Uint8Array(h.length + base.length);
+    m.set(h); m.set(base, h.length);
+    h = sha256(m);
+  }
+  return hex(h);
+}
+async function hashPassword(pw, saltHex, alg, iter) {
+  if (alg === 'pbkdf2') {
+    if (!(window.crypto && crypto.subtle)) throw new Error('nocrypto');
+    const km = await crypto.subtle.importKey('raw', te.encode(pw), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits(
+      { name: 'PBKDF2', salt: unhex(saltHex), iterations: iter, hash: 'SHA-256' }, km, 256);
+    return hex(new Uint8Array(bits));
+  }
+  await new Promise(r => setTimeout(r, 0));
+  return jsHash(pw, saltHex, iter);
+}
+
+/* ── sign in / create account ── */
+const normUser = u => (u || '').trim().toLowerCase();
+const getUsers = () => jget(LS_USERS, {});
+
+function showAuthError(msg, ok) {
+  const e = byId('auth-error');
+  e.textContent = msg || '';
+  e.style.color = ok ? '#5ec488' : '';
+}
+function showAuth() {
+  byId('auth-overlay').classList.add('show');
+  byId('auth-pass').value = '';
+  byId('auth-pass2').value = '';
+  byId('auth-user').value = jget(LASTUSER_KEY, '') || '';
+  setAuthMode(byId('auth-user').value ? 'in' : 'up');
+  if (!storageOK) showAuthError('This browser is blocking local storage, so accounts and saving are unavailable. Try a regular (non-private) window.');
+  setTimeout(() => (byId('auth-user').value ? byId('auth-pass') : byId('auth-user')).focus(), 0);
+}
+function setAuthMode(mode) {
+  authMode = mode;
+  byId('tab-in').classList.toggle('active', mode === 'in');
+  byId('tab-up').classList.toggle('active', mode === 'up');
+  byId('auth-confirm-wrap').style.display = mode === 'up' ? '' : 'none';
+  byId('auth-pass').setAttribute('autocomplete', mode === 'up' ? 'new-password' : 'current-password');
+  byId('auth-submit').textContent = mode === 'up' ? 'Create Account' : 'Sign In';
+  byId('auth-forgot').style.display = mode === 'in' ? '' : 'none';
+  showAuthError('');
+}
+
+async function submitAuth(e) {
+  e.preventDefault();
+  showAuthError('');
+  if (!storageOK) { showAuth(); return; }
+  const uname = normUser(byId('auth-user').value);
+  const pw = byId('auth-pass').value;
+  const keep = byId('auth-keep').checked;
+  if (!uname || !pw) { showAuthError('Enter a username and password.'); return; }
+
+  const btn = byId('auth-submit');
+  const label = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Working…';
+  try {
+    const users = getUsers();
+    const key = 'u_' + uname;
+    if (authMode === 'up') {
+      if (!/^[a-z0-9._-]{2,24}$/.test(uname)) { showAuthError('Username must be 2–24 characters: letters, numbers, dot, dash or underscore.'); return; }
+      if (pw.length < 6) { showAuthError('Password must be at least 6 characters.'); return; }
+      if (pw !== byId('auth-pass2').value) { showAuthError('Passwords do not match.'); return; }
+      if (users[key]) { showAuthError('That username is already taken on this device.'); return; }
+      const alg  = (window.crypto && crypto.subtle) ? 'pbkdf2' : 'js';
+      const iter = alg === 'pbkdf2' ? 150000 : 5000;
+      const salt = randomHex(16);
+      const hash = await hashPassword(pw, salt, alg, iter);
+      users[key] = { salt, hash, alg, iter, created: Date.now() };
+      if (!jset(LS_USERS, users)) { showAuthError('Could not save the account — browser storage is full or blocked.'); return; }
+      signInUser(uname, keep);
+    } else {
+      const rec = users[key];
+      if (!rec) { showAuthError('Incorrect username or password.'); return; }
+      const hash = await hashPassword(pw, rec.salt, rec.alg, rec.iter);
+      if (hash !== rec.hash) { showAuthError('Incorrect username or password.'); return; }
+      signInUser(uname, keep);
+    }
+  } catch (err) {
+    showAuthError(err && err.message === 'nocrypto'
+      ? 'This browser can’t check passwords for this account when the page is opened this way. Open the file the same way you did when you created the account.'
+      : 'Something went wrong. Please try again.');
+  } finally {
+    btn.disabled = false; btn.textContent = label;
+  }
+}
+
+function forgotPassword() {
+  const u = normUser(byId('auth-user').value);
+  if (!u) { showAuthError('Type your username above first.'); return; }
+  const users = getUsers();
+  if (!users['u_' + u]) { showAuthError('There is no account with that username on this device.'); return; }
+  const typed = prompt(
+    `Passwords can’t be recovered. The only way back in on this device is to erase the account “${u}” and ALL of its saved games.\n\n` +
+    `If you have an Export Backup file, you can import it into a new account afterward.\n\n` +
+    `To erase this account, type its username below:`);
+  if (typed === null) return;
+  if (normUser(typed) !== u) { showAuthError('Username didn’t match — nothing was erased.'); return; }
+  delete users['u_' + u];
+  jset(LS_USERS, users);
+  jdel(gamesKey(u)); jdel(lastKey(u));
+  setAuthMode('up');
+  byId('auth-user').value = u;
+  showAuthError('Account erased. Create a new one with the same or a different username.', true);
+}
+
+function signInUser(uname, keep) {
+  currentUser = uname;
+  jdel(SESSION_KEY, 'session'); jdel(SESSION_KEY, 'local');
+  jset(SESSION_KEY, { u: uname }, keep ? 'local' : 'session');
+  jset(LASTUSER_KEY, uname);
+  byId('user-name').textContent = uname;
+  byId('auth-overlay').classList.remove('show');
+  byId('auth-pass').value = ''; byId('auth-pass2').value = '';
+  openLastOrNew();
+}
+
+function signOut() {
+  flushSave();
+  jdel(SESSION_KEY, 'session'); jdel(SESSION_KEY, 'local');
+  currentUser = null; currentGameId = null;
+  closeGames();
+  resetWorkspace();
+  byId('user-name').textContent = '';
+  showAuth();
+}
+
+/* ── game data ── */
+const META_FIELDS = { date: 'game-date', home: 'home-team', away: 'away-team', ref1: 'ref1', ref2: 'ref2', ref3: 'ref3' };
+const todayStr = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+};
+function readMeta() {
+  const m = {};
+  for (const k in META_FIELDS) m[k] = byId(META_FIELDS[k]).value;
+  return m;
+}
+function applyMeta(m) {
+  for (const k in META_FIELDS) byId(META_FIELDS[k]).value = (m && m[k]) || '';
+}
+function autoName(m) {
+  const h = (m.home || '').trim() || 'Home';
+  const a = (m.away || '').trim() || 'Away';
+  return `${h} vs ${a}` + (m.date ? ` — ${m.date}` : '');
+}
+function updateNamePlaceholder() {
+  byId('game-name').placeholder = autoName(readMeta());
+}
+const newId = () => 'g' + Date.now().toString(36) + randomHex(3);
+
+/* Clean any game object (from storage or an imported file) into a safe, known shape. */
+function sanitizeGame(g) {
+  if (!g || typeof g !== 'object' || !Array.isArray(g.calls)) return null;
+  const s = (v, n) => (typeof v === 'string' ? v.slice(0, n || 500) : '');
+  const oneOf = (v, list) => (list.includes(v) ? v : '');
+  const m = g.meta && typeof g.meta === 'object' ? g.meta : {};
+  const meta = {};
+  for (const k in META_FIELDS) meta[k] = s(m[k], k === 'date' ? 10 : 80);
+  const cleanCalls = g.calls.slice(0, 5000).filter(c => c && typeof c === 'object').map((c, i) => ({
+    id: i + 1,
+    qtr: s(c.qtr, 6) || 'Q1',
+    time: s(c.time, 12) || '—',
+    code: s(c.code, 12),
+    cat: oneOf(c.cat, ['foul','vio','stop','tech','other']) || 'other',
+    team: oneOf(c.team, ['home','away']),
+    ref: s(c.ref, 80),
+    pos: oneOf(c.pos, ['Lead','Center','Trail']),
+    cov: oneOf(c.cov, ['Primary','Secondary']),
+    verdict: oneOf(c.verdict, ['CC','NCC','CI','NCI']),
+    notes: s(c.notes, 500)
+  }));
+  return {
+    id: s(g.id, 40),
+    name: s(g.name, 80),
+    meta,
+    calls: cleanCalls,
+    nextId: cleanCalls.length + 1,
+    updated: Number.isFinite(g.updated) ? g.updated : Date.now()
+  };
+}
+
+const loadGames  = () => { const g = jget(gamesKey(currentUser), {}); return (g && typeof g === 'object') ? g : {}; };
+const writeGames = g => jset(gamesKey(currentUser), g);
+
+function snapshot() {
+  return {
+    id: currentGameId,
+    name: byId('game-name').value.trim(),
+    meta: readMeta(),
+    calls: calls,
+    nextId: nextId,
+    updated: Date.now()
+  };
+}
+
+/* ── saving ── */
+function setStatus(kind, ts) {
+  const el = byId('save-status');
+  el.className = 'save-status' + (kind === 'ok' ? ' ok' : kind === 'pending' ? ' pending' : kind === 'err' ? ' err' : '');
+  if (kind === 'ok') {
+    el.textContent = '✓ Saved ' + new Date(ts || Date.now()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  } else if (kind === 'pending') el.textContent = 'Saving…';
+  else if (kind === 'err') el.textContent = '⚠ Couldn’t save — browser storage full or blocked';
+  else el.textContent = 'Not saved yet';
+}
+function saveNow() {
+  clearTimeout(saveTimer); saveTimer = null;
+  if (!currentUser || !currentGameId) return;
+  const games = loadGames();             // re-read so a second open tab can't clobber other games
+  const snap = snapshot();
+  games[currentGameId] = snap;
+  const ok = writeGames(games);
+  if (ok) jset(lastKey(currentUser), currentGameId);
+  setStatus(ok ? 'ok' : 'err', snap.updated);
+}
+function scheduleSave() {
+  if (suppressSave || !currentUser || !currentGameId) return;
+  setStatus('pending');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveNow, 500);
+}
+function flushSave() { if (saveTimer) saveNow(); }
+
+/* ── opening / creating games ── */
+function resetWorkspace() {
+  suppressSave = true;
+  try {
+    calls = []; nextId = 1;
+    applyMeta({ date: todayStr() });
+    byId('game-name').value = '';
+    byId('e-time').value = ''; byId('e-notes').value = '';
+    updateNamePlaceholder();
+    render();
+  } finally { suppressSave = false; }
+  setStatus('none');
+}
+function createGame() {
+  flushSave();
+  resetWorkspace();
+  currentGameId = newId();
+  saveNow();
+}
+function newGame() { if (currentUser) createGame(); }
+
+function loadGame(id) {
+  flushSave();
+  const g = sanitizeGame(loadGames()[id]);
+  if (!g) return false;
+  suppressSave = true;
+  try {
+    currentGameId = id;
+    applyMeta(g.meta);
+    byId('game-name').value = g.name;
+    byId('e-time').value = ''; byId('e-notes').value = '';
+    calls = g.calls; nextId = g.nextId;
+    updateNamePlaceholder();
+    render();
+  } finally { suppressSave = false; }
+  jset(lastKey(currentUser), id);
+  setStatus('ok', g.updated);
+  return true;
+}
+function mostRecentGameId() {
+  const games = loadGames();
+  const ids = Object.keys(games).sort((a, b) => (games[b].updated || 0) - (games[a].updated || 0));
+  return ids[0] || null;
+}
+function openLastOrNew() {
+  const games = loadGames();
+  const last = jget(lastKey(currentUser), null);
+  if (last && games[last] && loadGame(last)) return;
+  const recent = mostRecentGameId();
+  if (recent && loadGame(recent)) return;
+  createGame();
+}
+
+/* ── My Games window ── */
+function openGames() {
+  if (!currentUser) return;
+  flushSave();
+  renderGamesList();
+  byId('games-overlay').classList.add('show');
+}
+function closeGames() { byId('games-overlay').classList.remove('show'); }
+
+function renderGamesList() {
+  const games = loadGames();
+  const ids = Object.keys(games).sort((a, b) => (games[b].updated || 0) - (games[a].updated || 0));
+  byId('games-sub').textContent = `${ids.length} saved game${ids.length === 1 ? '' : 's'} · signed in as ${currentUser}`;
+  const list = byId('games-list');
+  if (!ids.length) { list.innerHTML = '<div class="games-empty">No saved games yet.</div>'; return; }
+  list.innerHTML = ids.map(id => {
+    const g = sanitizeGame(games[id]);
+    if (!g) return '';
+    const title = g.name || autoName(g.meta);
+    const when = new Date(g.updated).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    const n = g.calls.length;
+    const cur = id === currentGameId;
+    return `
+      <div class="game-row${cur ? ' current' : ''}">
+        <div class="game-info">
+          <div class="game-title">${esc(title)}${cur ? ' <span style="color:var(--orange);font-size:0.65rem;">● OPEN</span>' : ''}</div>
+          <div class="game-detail">${n} call${n === 1 ? '' : 's'} · updated ${esc(when)}</div>
+        </div>
+        <div class="game-actions">
+          <button class="gb-btn" type="button" onclick="openGame('${esc(id)}')">${cur ? 'Close' : 'Open'}</button>
+          <button class="gb-btn danger" type="button" onclick="deleteGame('${esc(id)}')">Delete</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+function openGame(id) {
+  if (id !== currentGameId) loadGame(id);
+  closeGames();
+}
+function deleteGame(id) {
+  const g = loadGames()[id];
+  if (!g) return;
+  const title = g.name || autoName(g.meta || {});
+  if (!confirm(`Delete “${title}”? This can’t be undone.`)) return;
+  clearTimeout(saveTimer); saveTimer = null;     // don't let a pending autosave resurrect it
+  const games = loadGames();
+  delete games[id];
+  writeGames(games);
+  if (id === currentGameId) {
+    currentGameId = null;
+    const next = mostRecentGameId();
+    if (!(next && loadGame(next))) createGame();
+  }
+  renderGamesList();
+}
+
+/* ── backup / restore ── */
+function exportBackup() {
+  flushSave();
+  const payload = { app: 'WhistleWatch', version: 1, exported: new Date().toISOString(), user: currentUser, games: loadGames() };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `whistlewatch-backup-${currentUser}-${todayStr()}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function importBackup(ev) {
+  const input = ev.target;
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (!data || data.app !== 'WhistleWatch' || !data.games || typeof data.games !== 'object') throw new Error('bad');
+      flushSave();
+      const games = loadGames();
+      let added = 0;
+      for (const oldId in data.games) {
+        const g = sanitizeGame(data.games[oldId]);
+        if (!g) continue;
+        const id = newId();            // always a fresh id: importing never overwrites an existing game
+        g.id = id;
+        games[id] = g;
+        added++;
+      }
+      if (!added) throw new Error('empty');
+      if (!writeGames(games)) throw new Error('store');
+      renderGamesList();
+      alert(`Imported ${added} game${added === 1 ? '' : 's'}.`);
+    } catch (err) {
+      alert(err && err.message === 'store'
+        ? 'Could not save the imported games — browser storage is full or blocked.'
+        : 'That file isn’t a WhistleWatch backup, or it has no games in it.');
+    }
+    input.value = '';
+  };
+  reader.readAsText(file);
+}
+
+/* ── wiring ── */
+['home-team','away-team','ref1','ref2','ref3'].forEach(id => {
+  byId(id).addEventListener('input', () => {
+    updateNamePlaceholder();
+    render();                           // also refreshes the log so renamed teams/refs show up, and autosaves
+  });
+});
+byId('game-date').addEventListener('change', () => { updateNamePlaceholder(); scheduleSave(); });
+byId('game-name').addEventListener('input', scheduleSave);
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeGames(); });
+byId('games-overlay').addEventListener('click', e => { if (e.target === byId('games-overlay')) closeGames(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushSave(); });
+window.addEventListener('pagehide', flushSave);
+
+/* ── start-up ── */
+(function init() {
+  byId('game-date').value = todayStr();
+  updateNamePlaceholder();
+  if (storageOK) {
+    const localSess = jget(SESSION_KEY, null, 'local');
+    const tabSess = jget(SESSION_KEY, null, 'session');
+    const sess = tabSess || localSess;
+    if (sess && sess.u && getUsers()['u_' + sess.u]) { signInUser(sess.u, !!localSess); return; }
+  }
+  showAuth();
+})();
+</script>
+</body>
+</html>
